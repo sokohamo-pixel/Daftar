@@ -247,5 +247,43 @@ render();
 if(broken) alert('تعذر قراءة البيانات المحفوظة. لا تسجل حركات قبل استعادة نسخة احتياطية.');
 })();
 </script>
+<script>
+(()=>{
+const box=document.createElement('div');
+box.className='panel'; box.style.marginBottom='12px';
+box.innerHTML='<label>إدخال سريع (مثال: تحصيل من أحمد 500)</label><div class="row"><input id="qIn"><button class="btn primary" id="qGo" style="flex:0">مراجعة</button></div>';
+document.getElementById('app').before(box);
+const norm=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/[,٬]/g,'')
+  .replace(/[\u064B-\u0652ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+const KINDS={collection:'تحصيل|حصلت|قبضت|استلمت',payment:'سداد|سددت|دفعت',sale:'مبيعات|بيع|بعت',purchase:'مشتريات|شراء|اشتريت',
+  expense:'مصروف|مصاريف|صرفت',income:'ايراد',cashin:'ايداع|اودعت',cashout:'سحب|سحبت'};
+const NEED={collection:'customer',sale:'customer',payment:'supplier',purchase:'supplier'};
+const go=()=>{
+  const raw=document.getElementById('qIn').value.trim();
+  let s=' '+norm(raw)+' ';
+  const found=Object.keys(KINDS).filter(k=>new RegExp(' ('+KINDS[k]+') ').test(s));
+  if(found.length!==1) return alert('ابدأ بنوع حركة واحد: تحصيل، سداد، بيع، شراء، مصروف، ايراد، ايداع، سحب');
+  const kind=found[0]; let pid='';
+  if(NEED[kind]){
+    let hits=db.people.filter(p=>p.type===NEED[kind]).map(p=>({p,n:norm(p.name)}))
+      .filter(x=>[' '+x.n+' ',' ل'+x.n+' '].some(v=>s.includes(v)));
+    hits=hits.filter(x=>!hits.some(y=>y!==x&&y.n!==x.n&&y.n.includes(x.n)));
+    if(hits.length!==1) return alert('لم أحدد '+(NEED[kind]==='customer'?'العميل':'المورد')+'. اكتب الاسم كما هو مسجل، أو أضفه أولاً.');
+    pid=hits[0].p.id; s=s.replace(hits[0].n,' ');
+  }
+  const nums=s.match(/\d+(\.\d+)?/g)||[];
+  if(nums.length!==1||/ (الف|الاف|مليون|نص|ربع) /.test(s)||!(+nums[0]>0)) return alert('اكتب مبلغ واحد بالأرقام، مثل 1500');
+  addTx();
+  const f=document.getElementById('txForm');
+  f.kind.value=kind; f.kind.onchange();
+  if(pid) f.personId.value=pid;
+  f.amount.value=nums[0]; f.note.value=raw;
+  f.method.value=/شيك/.test(s)?'شيك':/تحويل|بنك/.test(s)?'تحويل بنكي':'نقدي - الخزنة';
+  document.getElementById('modalTitle').textContent='راجع الحركة ثم احفظ';
+};
+document.getElementById('qGo').onclick=go;
+document.getElementById('qIn').onkeydown=e=>{if(e.key==='Enter')go()};
+})();
+</script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body></html>
