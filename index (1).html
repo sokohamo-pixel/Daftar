@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43">
+<title>دفتر الحسابات | مراجعة الحسابات</title>
+<style>
+:root{--navy:#102a43;--blue:#176b87;--bg:#f3f6f9;--card:#fff;--ink:#172b4d;--muted:#687b91;--line:#e3eaf0;--green:#16845b;--red:#c2413b;--gold:#b7791f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;font-size:14px}
+header{background:linear-gradient(120deg,#102a43,#176b87);color:white;padding:18px max(16px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:21px;margin:0 0 5px}header p{margin:0;color:#d6e7ef;font-size:12px}
+.wrap{max-width:1180px;margin:auto;padding:18px 14px 40px}
+nav{display:flex;gap:8px;overflow:auto;padding:3px 0 14px}
+nav button,.btn{border:0;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer;background:#e5edf3;color:var(--ink);white-space:nowrap}
+nav button.active,.primary{background:var(--blue);color:#fff}
+.btn.danger{background:#fff0ef;color:var(--red)}.btn.good{background:#e7f6ef;color:var(--green)}.btn.small{padding:7px 10px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 2px 8px #102a4308}
+.kpi .label{color:var(--muted);font-size:12px}.kpi strong{display:block;font-size:22px;margin-top:9px;direction:ltr;text-align:right}
+.kpi small{color:var(--muted)}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 13px}
+h2{font-size:17px;margin:0}h3{font-size:14px;margin:0 0 12px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+input,select,textarea{width:100%;padding:10px;border:1px solid #ccd8e2;border-radius:9px;background:#fff;color:var(--ink);font:inherit;min-width:0}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.field{margin-bottom:11px;min-width:0}
+.formgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+table{border-collapse:collapse;width:100%;min-width:650px}th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{font-size:12px;color:var(--muted);background:#f8fafc}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:11px}
+.muted{color:var(--muted)}.positive{color:var(--green);font-weight:bold}.negative{color:var(--red);font-weight:bold}
+.hidden{display:none!important}.notice{background:#fff8e8;border:1px solid #f0dfb5;padding:11px;border-radius:10px;color:#78551a;line-height:1.7;margin:12px 0}
+.empty{text-align:center;padding:30px;color:var(--muted)}
+.modal{position:fixed;inset:0;background:#102a4388;display:flex;align-items:center;justify-content:center;padding:14px;z-index:5}
+.modalbox{background:white;border-radius:15px;padding:18px;width:min(620px,100%);max-height:92vh;overflow:auto}
+.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.foot{font-size:11px;color:var(--muted);margin-top:14px;line-height:1.7}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){header{padding:15px}.wrap{padding:12px 9px 30px}.grid{gap:8px}.card{padding:12px}.kpi strong{font-size:18px}.formgrid{grid-template-columns:1fr}.section-head .actions{width:100%}.section-head .actions button{flex:1}}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+</head>
+<body>
+<header><div><h1>دفتر الحسابات</h1><p>مراجعة حسابات العملاء والموردين والخزنة</p></div><div class="actions"><button class="btn" id="backupBtn">نسخة احتياطية</button><button class="btn" id="restoreBtn">استعادة نسخة</button><input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></div></header>
+<div class="wrap">
+<nav id="nav">
+<button class="active" data-page="home">الرئيسية</button><button data-page="customers">العملاء</button><button data-page="suppliers">الموردون</button><button data-page="transactions">الحركات</button><button data-page="cash">الخزنة</button><button data-page="reports">التقارير</button>
+</nav>
+<main id="app"></main>
+<div class="foot">تنبيه: هذه النسخة تحفظ البيانات محلياً داخل المتصفح على نفس الجهاز. استخدم «نسخة احتياطية» بانتظام، وانقل ملف النسخة يدوياً عند استخدام جهاز آخر. لا تعتبر هذه النسخة بديلاً عن برنامج محاسبي معتمد أو نظام متعدد المستخدمين.</div>
+</div>
+<div id="modal" class="modal hidden"><div class="modalbox"><div class="modalhead"><h2 id="modalTitle"></h2><button class="btn small" id="closeModal">إغلاق ✕</button></div><div id="modalBody"></div></div></div>
+<script>
+const KEY='daftar_accounts_v1';
+let db=load(), page='home';
+function blank(){return {people:[],tx:[],cashOpening:0,created:new Date().toISOString()}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){return blank()}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function num(v){return Number(v)||0}
+function money(v){return num(v).toLocaleString('en-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function person(type,pid){return db.people.find(p=>p.id===pid&&p.type===type)}
+function txBalance(p){let b=num(p.opening);db.tx.filter(t=>t.personId===p.id).forEach(t=>{b+=num(t.debit)-num(t.credit)});return b}
+function cashBalance(){return num(db.cashOpening)+db.tx.reduce((s,t)=>s+num(t.cashIn)-num(t.cashOut),0)}
+function fmtDate(s){return s?new Date(s+'T00:00:00').toLocaleDateString('en-GB'):'—'}
+function addPerson(type){openModal(type==='customer'?'إضافة عميل':'إضافة مورد',`
+<form id="personForm"><div class="formgrid">
+<div class="field"><label>الاسم *</label><input name="name" required></div>
+<div class="field"><label>رقم الهاتف</label><input name="phone"></div>
+<div class="field"><label>الرصيد الافتتاحي (ج.م)</label><input name="opening" type="number" step="0.01" value="0"></div>
+</div><div class="field"><label>ملاحظات</label><input name="notes"></div>
+<button class="btn primary">حفظ</button></form>`);
+document.getElementById('personForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);db.people.push({id:id(),type,name:f.get('name').trim(),phone:f.get('phone'),opening:num(f.get('opening')),notes:f.get('notes')});closeModal();save()}
+}
+function addTx(prefill={}){let people=db.people;let opts=people.map(p=>`<option value="${p.id}" ${p.id===prefill.personId?'selected':''}>${p.type==='customer'?'عميل':'مورد'} — ${esc(p.name)}</option>`).join('');
+openModal('تسجيل حركة مالية',`<form id="txForm">
+<div class="formgrid">
+<div class="field"><label>التاريخ</label><input name="date" type="date" value="${new Date().toISOString().slice(0,10)}" required></div>
+<div class="field"><label>نوع الحركة</label><select name="kind" id="kind"><option value="sale">مبيعات لعميل (مديونية)</option><option value="collection">تحصيل من عميل</option><option value="purchase">مشتريات من مورد (مستحق)</option><option value="payment">سداد لمورد</option><option value="expense">مصروف خزنة</option><option value="income">إيراد خزنة آخر</option><option value="cashin">إيداع للخزنة</option><option value="cashout">سحب من الخزنة</option></select></div>
+<div class="field" id="personField"><label>العميل / المورد</label><select name="personId">${opts}</select></div>
+<div class="field"><label>المبلغ (ج.م) *</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
+<div class="field"><label>رقم فاتورة / مرجع</label><input name="ref"></div>
+<div class="field"><label>طريقة السداد</label><select name="method"><option>نقدي - الخزنة</option><option>تحويل بنكي</option><option>شيك</option><option>أخرى</option></select></div>
+</div><div class="field"><label>البيان</label><input name="note" placeholder="تفاصيل الحركة"></div>
+<div class="notice">المبيعات والمشتريات تثبت المديونية فقط. التحصيل والسداد النقدي يؤثران على رصيد الخزنة تلقائياً. التحويل البنكي والشيك لا يؤثران على الخزنة النقدية.</div>
+<button class="btn primary">حفظ الحركة</button></form>`);
+let form=document.getElementById('txForm'),kind=form.kind,pf=document.getElementById('personField'),ps=form.personId;
+function sync(){let k=kind.value;let need=['sale','collection','purchase','payment'].includes(k);pf.classList.toggle('hidden',!need);ps.required=need;if(k==='sale'||k==='collection')ps.innerHTML=people.filter(p=>p.type==='customer').map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');else if(k==='purchase'||k==='payment')ps.innerHTML=people.filter(p=>p.type==='supplier').map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');}
+kind.onchange=sync;sync();
+form.onsubmit=e=>{e.preventDefault();let f=new FormData(form),k=f.get('kind'),a=num(f.get('amount')),p=person(k==='sale'||k==='collection'?'customer':'supplier',f.get('personId'));if(['sale','collection','purchase','payment'].includes(k)&&!p){alert('أضف العميل أو المورد أولاً.');return}
+let t={id:id(),date:f.get('date'),kind:k,personId:p?.id||null,amount:a,ref:f.get('ref'),method:f.get('method'),note:f.get('note'),debit:0,credit:0,cashIn:0,cashOut:0};
+if(k==='sale'){t.debit=a;t.cashIn=0}else if(k==='collection'){t.credit=a;if(t.method==='نقدي - الخزنة')t.cashIn=a}else if(k==='purchase'){t.debit=a}else if(k==='payment'){t.credit=a;if(t.method==='نقدي - الخزنة')t.cashOut=a}else if(k==='expense')t.cashOut=a;else if(k==='income'||k==='cashin')t.cashIn=a;else if(k==='cashout')t.cashOut=a;
+db.tx.push(t);closeModal();save()}
+}
+function openModal(title,body){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=body;document.getElementById('modal').classList.remove('hidden')}
+function closeModal(){document.getElementById('modal').classList.add('hidden')}
+document.getElementById('closeModal').onclick=closeModal;
+function deleteTx(tid){if(confirm('حذف هذه الحركة نهائياً؟')){db.tx=db.tx.filter(t=>t.id!==tid);save()}}
+function deletePerson(pid){let p=db.people.find(x=>x.id===pid);if(!p)return;if(db.tx.some(t=>t.personId===pid)){alert('لا يمكن حذف حساب مرتبط بحركات. احذف الحركات أولاً أو اترك الحساب محفوظاً.');return}if(confirm('حذف '+p.name+'؟')){db.people=db.people.filter(x=>x.id!==pid);save()}}
+function personTable(type){let list=db.people.filter(p=>p.type===type),label=type==='customer'?'عميل':'مورد';return `<div class="section-head"><h2>${type==='customer'?'حسابات العملاء':'حسابات الموردين'}</h2><div class="actions"><input id="searchPeople" placeholder="بحث بالاسم..." style="width:180px"><button class="btn primary" id="addP">+ إضافة ${label}</button></div></div><div class="tablewrap"><table><thead><tr><th>الاسم</th><th>الهاتف</th><th>الرصيد الافتتاحي</th><th>الرصيد الحالي</th><th>إجراءات</th></tr></thead><tbody id="peopleRows">${list.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.phone||'—')}</td><td>${money(p.opening)}</td><td class="${txBalance(p)>=0?'negative':'positive'}">${money(txBalance(p))}</td><td><div class="actions"><button class="btn small" onclick="statement('${p.id}')">كشف حساب</button><button class="btn small danger" onclick="deletePerson('${p.id}')">حذف</button></div></td></tr>`).join('')||`<tr><td colspan="5" class="empty">لا توجد حسابات حتى الآن</td></tr>`}</tbody></table></div>`}
+function statement(pid){let p=db.people.find(x=>x.id===pid);if(!p)return;let ts=db.tx.filter(t=>t.personId===pid).sort((a,b)=>a.date.localeCompare(b.date));let bal=num(p.opening);let rows=ts.map(t=>{bal+=num(t.debit)-num(t.credit);return `<tr><td>${fmtDate(t.date)}</td><td>${kindName(t.kind)}</td><td>${esc(t.note||t.ref||'—')}</td><td>${t.debit?money(t.debit):'—'}</td><td>${t.credit?money(t.credit):'—'}</td><td>${money(bal)}</td></tr>`}).join('');
+openModal('كشف حساب: '+p.name,`<div class="card" style="margin-bottom:12px"><div class="muted">الرصيد الافتتاحي</div><b>${money(p.opening)}</b>　 <span class="muted">الرصيد الحالي</span>　<b>${money(txBalance(p))}</b></div><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الحركة</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="empty">لا توجد حركات</td></tr>'}</tbody></table></div>`)
+}
+function kindName(k){return ({sale:'مبيعات',collection:'تحصيل',purchase:'مشتريات',payment:'سداد مورد',expense:'مصروف',income:'إيراد آخر',cashin:'إيداع خزنة',cashout:'سحب خزنة'})[k]||k}
+function txTable(filter='all'){let ts=[...db.tx].sort((a,b)=>b.date.localeCompare(a.date));if(filter!=='all')ts=ts.filter(t=>t.kind===filter);return `<div class="section-head"><h2>سجل الحركات</h2><div class="actions"><select id="filterTx" style="width:170px"><option value="all">كل الحركات</option>${['sale','collection','purchase','payment','expense','income','cashin','cashout'].map(k=>`<option value="${k}" ${k===filter?'selected':''}>${kindName(k)}</option>`).join('')}</select><button class="btn primary" id="addT">+ تسجيل حركة</button></div></div><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>نوع الحركة</th><th>الحساب</th><th>المبلغ</th><th>طريقة السداد</th><th>البيان / المرجع</th><th></th></tr></thead><tbody>${ts.map(t=>{let p=db.people.find(x=>x.id===t.personId);return `<tr><td>${fmtDate(t.date)}</td><td>${kindName(t.kind)}</td><td>${esc(p?.name||'—')}</td><td>${money(t.amount)}</td><td>${esc(t.method||'—')}</td><td>${esc(t.note||t.ref||'—')}</td><td><button class="btn small danger" onclick="deleteTx('${t.id}')">حذف</button></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">لا توجد حركات مسجلة</td></tr>'}</tbody></table></div>`}
+function home(){let c=db.people.filter(p=>p.type==='customer'),s=db.people.filter(p=>p.type==='supplier');let ar=c.reduce((x,p)=>x+txBalance(p),0),ap=s.reduce((x,p)=>x+txBalance(p),0),sales=db.tx.filter(t=>t.kind==='sale').reduce((x,t)=>x+t.amount,0),coll=db.tx.filter(t=>t.kind==='collection').reduce((x,t)=>x+t.amount,0);return `<div class="section-head"><h2>ملخص الحسابات</h2><button class="btn primary" id="addT">+ تسجيل حركة جديدة</button></div><div class="grid">
+<div class="card kpi"><div class="label">إجمالي أرصدة العملاء</div><strong>${money(ar)}</strong><small>${c.length} عميل</small></div>
+<div class="card kpi"><div class="label">إجمالي أرصدة الموردين</div><strong>${money(ap)}</strong><small>${s.length} مورد</small></div>
+<div class="card kpi"><div class="label">رصيد الخزنة</div><strong>${money(cashBalance())}</strong><small>الرصيد النقدي الحالي</small></div>
+<div class="card kpi"><div class="label">مبيعات مسجلة</div><strong>${money(sales)}</strong><small>تحصيلات العملاء: ${money(coll)}</small></div></div>
+<div class="panel"><h3>آخر الحركات</h3>${txTable('all').replace(/<div class="section-head">[\s\S]*?<\/div>/,'')}</div>
+<div class="notice">ابدأ بإضافة أرصدة العملاء والموردين الافتتاحية، ثم سجل الحركات اليومية. رصيد العميل يزيد بالمبيعات ويقل بالتحصيل، ورصيد المورد يزيد بالمشتريات ويقل بالسداد.</div>`}
+function cashPage(){let ts=[...db.tx].filter(t=>t.cashIn||t.cashOut).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="section-head"><h2>الخزنة</h2><button class="btn primary" id="cashOpening">تعديل الرصيد الافتتاحي</button></div><div class="grid"><div class="card kpi"><div class="label">الرصيد الافتتاحي</div><strong>${money(db.cashOpening)}</strong></div><div class="card kpi"><div class="label">إجمالي المقبوضات</div><strong class="positive">${money(db.tx.reduce((s,t)=>s+t.cashIn,0))}</strong></div><div class="card kpi"><div class="label">إجمالي المنصرف</div><strong class="negative">${money(db.tx.reduce((s,t)=>s+t.cashOut,0))}</strong></div><div class="card kpi"><div class="label">الرصيد الحالي</div><strong>${money(cashBalance())}</strong></div></div><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>وارد</th><th>منصرف</th><th>الرصيد بعد الحركة</th></tr></thead><tbody>${(()=>{let b=num(db.cashOpening);let sorted=[...ts].sort((a,b)=>a.date.localeCompare(b.date));let arr=sorted.map(t=>{b+=t.cashIn-t.cashOut;return {t,b}}).reverse();return arr.map(({t,b})=>`<tr><td>${fmtDate(t.date)}</td><td>${kindName(t.kind)} — ${esc(t.note||'')}</td><td class="positive">${t.cashIn?money(t.cashIn):'—'}</td><td class="negative">${t.cashOut?money(t.cashOut):'—'}</td><td>${money(b)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد حركات خزنة</td></tr>'})()}</tbody></table></div>`}
+function reports(){let c=db.people.filter(p=>p.type==='customer'),s=db.people.filter(p=>p.type==='supplier');return `<div class="section-head"><h2>التقارير الإجمالية</h2></div><div class="grid"><div class="card kpi"><div class="label">مبيعات</div><strong>${money(sum('sale'))}</strong></div><div class="card kpi"><div class="label">تحصيلات</div><strong>${money(sum('collection'))}</strong></div><div class="card kpi"><div class="label">مشتريات</div><strong>${money(sum('purchase'))}</strong></div><div class="card kpi"><div class="label">سداد موردين</div><strong>${money(sum('payment'))}</strong></div></div><div class="panel"><h3>أعلى أرصدة العملاء</h3>${rankTable(c)}</div><div class="panel" style="margin-top:12px"><h3>أعلى أرصدة الموردين</h3>${rankTable(s)}</div>`}
+function sum(k){return db.tx.filter(t=>t.kind===k).reduce((a,t)=>a+t.amount,0)}
+function rankTable(arr){return `<div class="tablewrap"><table><thead><tr><th>الاسم</th><th>الرصيد الحالي</th><th></th></tr></thead><tbody>${[...arr].sort((a,b)=>txBalance(b)-txBalance(a)).map(p=>`<tr><td>${esc(p.name)}</td><td>${money(txBalance(p))}</td><td><button class="btn small" onclick="statement('${p.id}')">كشف حساب</button></td></tr>`).join('')||'<tr><td colspan="3" class="empty">لا توجد بيانات</td></tr>'}</tbody></table></div>`}
+function render(){let app=document.getElementById('app');if(page==='home')app.innerHTML=home();if(page==='customers')app.innerHTML=personTable('customer');if(page==='suppliers')app.innerHTML=personTable('supplier');if(page==='transactions')app.innerHTML=txTable();if(page==='cash')app.innerHTML=cashPage();if(page==='reports')app.innerHTML=reports();
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+document.getElementById('addP')?.addEventListener('click',()=>addPerson(page==='customers'?'customer':'supplier'));
+document.getElementById('addT')?.addEventListener('click',()=>addTx());
+document.getElementById('filterTx')?.addEventListener('change',e=>{page='transactions';document.getElementById('app').innerHTML=txTable(e.target.value);document.getElementById('filterTx').onchange=ev=>{document.getElementById('app').innerHTML=txTable(ev.target.value);renderWireTx()};renderWireTx()});
+document.getElementById('cashOpening')?.addEventListener('click',()=>{openModal('الرصيد الافتتاحي للخزنة',`<form id="cashForm"><div class="field"><label>الرصيد الافتتاحي (ج.م)</label><input name="v" type="number" step=".01" value="${db.cashOpening}"></div><button class="btn primary">حفظ</button></form>`);document.getElementById('cashForm').onsubmit=e=>{e.preventDefault();db.cashOpening=num(new FormData(e.target).get('v'));closeModal();save()}});
+}
+function renderWireTx(){document.getElementById('addT')?.addEventListener('click',()=>addTx());document.querySelectorAll('button[onclick^="deleteTx"]').forEach(b=>{});}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{page=b.dataset.page;render()});
+document.getElementById('backupBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='daftar-accounts-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('restoreBtn').onclick=()=>document.getElementById('restoreFile').click();
+document.getElementById('restoreFile').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.people)||!Array.isArray(x.tx))throw Error();if(confirm('سيتم استبدال البيانات الحالية بمحتوى النسخة الاحتياطية. هل تريد المتابعة؟')){db=x;save();alert('تمت استعادة البيانات.')}}catch(err){alert('ملف النسخة الاحتياطية غير صالح.')}e.target.value=''};r.readAsText(f)};
+render();
+</script>
+<script>
+/* إصلاحات دفتر الحسابات: الصق قبل <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body> */
+(()=>{
+const CASH='نقدي - الخزنة';
+let filter='all', broken=false;
+try{const r=localStorage.getItem(KEY); if(r) JSON.parse(r)}catch(e){broken=true}
+
+const normalize=()=>db.tx.forEach(t=>{
+  if(t.kind==='expense') t.cashOut=t.method===CASH?t.amount:0;
+  if(t.kind==='income') t.cashIn=t.method===CASH?t.amount:0;
+});
+const oSave=save;
+save=()=>{
+  if(broken){alert('البيانات المحفوظة تالفة، ولن يتم الكتابة فوقها. استعد نسخة احتياطية.');return}
+  normalize();
+  try{oSave()}catch(e){alert('فشل الحفظ. خذ نسخة احتياطية الآن.');render()}
+};
+
+const oAdd=addTx;
+addTx=(old)=>{
+  oAdd();
+  const f=document.getElementById('txForm'), submit=f.onsubmit, d=new Date();
+  d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+  f.date.value=d.toISOString().slice(0,10);
+  if(old){
+    f.kind.value=old.kind; f.kind.onchange();
+    for(const k of ['date','amount','ref','method','note']) f[k].value=old[k]||'';
+    f.personId.value=old.personId||'';
+    document.getElementById('modalTitle').textContent='تعديل حركة';
+  }
+  f.onsubmit=e=>{
+    const before=db.tx.slice(), cash=cashBalance();
+    submit(e);
+    if(db.tx.length===before.length) return;
+    if(old) db.tx=db.tx.filter(t=>t.id!==old.id);
+    normalize();
+    if(cashBalance()<0 && cashBalance()<cash && !confirm('رصيد الخزنة سيصبح بالسالب. متابعة؟')) db.tx=before;
+    save();
+  };
+};
+
+function editPerson(p){
+  openModal('تعديل الحساب',`<form id="ep">
+  <div class="field"><label>الاسم</label><input name="name" required></div>
+  <div class="field"><label>الهاتف</label><input name="phone"></div>
+  <div class="field"><label>الرصيد الافتتاحي</label><input name="opening" type="number" step="0.01"></div>
+  <div class="field"><label>ملاحظات</label><input name="notes"></div>
+  <button class="btn primary">حفظ</button></form>`);
+  const f=document.getElementById('ep');
+  for(const k of ['name','phone','opening','notes']) f.elements[k].value=p[k]??'';
+  f.onsubmit=e=>{e.preventDefault();
+    Object.assign(p,{name:f.elements.name.value.trim(),phone:f.phone.value,opening:num(f.opening.value),notes:f.notes.value});
+    closeModal();save()};
+}
+
+const oStatement=statement;
+statement=pid=>{
+  oStatement(pid);
+  if(db.people.find(p=>p.id===pid)?.type==='supplier'){
+    const h=document.querySelectorAll('#modalBody th');
+    h[3].textContent='دائن'; h[4].textContent='مدين';
+  }
+};
+
+const editBtn=(after,fn)=>{
+  const b=document.createElement('button');
+  b.className='btn small'; b.textContent='تعديل'; b.onclick=fn;
+  after.before(b,' ');
+};
+
+const oRender=render;
+render=()=>{
+  const app=document.getElementById('app'), wanted=page;
+  if(wanted==='home'||wanted==='transactions'){
+    // نرسم الصفحتين هنا لإصلاح الفلتر والرئيسية
+    const box=document.createElement('div');
+    box.innerHTML=txTable(wanted==='home'?'all':filter);
+    if(wanted==='home'){
+      box.querySelector('.section-head').remove();
+      box.querySelectorAll('tbody tr').forEach((r,i)=>{if(i>9)r.remove()});
+      app.innerHTML=home().split('<div class="panel">')[0]+'<div class="panel"><h3>آخر الحركات</h3>'+box.innerHTML+'</div>';
+    } else app.innerHTML=box.innerHTML;
+    document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+    document.getElementById('addT')?.addEventListener('click',()=>addTx());
+    const s=document.getElementById('filterTx');
+    if(s) s.onchange=()=>{filter=s.value;render()};
+  } else oRender();
+
+  app.querySelectorAll('[onclick^="deleteTx"]').forEach(b=>{
+    const tid=b.getAttribute('onclick').split("'")[1];
+    editBtn(b,()=>addTx(db.tx.find(t=>t.id===tid)));
+  });
+  app.querySelectorAll('[onclick^="deletePerson"]').forEach(b=>{
+    const pid=b.getAttribute('onclick').split("'")[1];
+    editBtn(b,()=>editPerson(db.people.find(p=>p.id===pid)));
+  });
+  const q=document.getElementById('searchPeople');
+  if(q) q.oninput=()=>app.querySelectorAll('#peopleRows tr').forEach(r=>
+    r.hidden=!r.cells[0].textContent.includes(q.value.trim()));
+};
+
+const file=document.getElementById('restoreFile');
+file.onchange=async()=>{
+  try{
+    const x=JSON.parse(await file.files[0].text());
+    const okId=v=>/^[a-z0-9]+$/i.test(v);
+    if(!x.people.every(p=>okId(p.id)&&typeof p.name==='string') ||
+       !x.tx.every(t=>okId(t.id)&&/^\d{4}-\d\d-\d\d$/.test(t.date))) throw 0;
+    x.cashOpening=num(x.cashOpening);
+    x.tx.forEach(t=>['amount','debit','credit','cashIn','cashOut'].forEach(k=>t[k]=num(t[k])));
+    if(confirm('سيتم استبدال البيانات الحالية. متابعة؟')){db=x;broken=false;save();alert('تمت الاستعادة.')}
+  }catch(e){alert('ملف النسخة الاحتياطية غير صالح.')}
+  file.value='';
+};
+
+render();
+if(broken) alert('تعذر قراءة البيانات المحفوظة. لا تسجل حركات قبل استعادة نسخة احتياطية.');
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
