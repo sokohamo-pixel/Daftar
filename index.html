@@ -129,8 +129,7 @@ document.getElementById('restoreFile').onchange=e=>{let f=e.target.files[0];if(!
 render();
 </script>
 <script>
-/* إصلاحات دفتر الحسابات: الصق قبل <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
-</body> */
+/* إصلاحات دفتر الحسابات */
 (()=>{
 const CASH='نقدي - الخزنة';
 let filter='all', broken=false;
